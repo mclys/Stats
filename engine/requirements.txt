@@ -1,0 +1,7 @@
+# Zelfde versies als in Pyodide 314.0.8 (pyodide-lock.json), zodat de tests
+# hier met dezelfde bibliotheken rekenen als de app in de browser.
+numpy==2.4.6
+scipy==1.18.0
+pandas==3.0.2
+statsmodels==0.14.6
+pytest

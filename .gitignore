@@ -1,0 +1,10 @@
+node_modules/
+dist/
+public/pyodide/
+public/engine/
+__pycache__/
+.venv/
+.pytest_cache/
+test-results/
+playwright-report/
+.superpowers/
