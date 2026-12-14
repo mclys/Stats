@@ -277,6 +277,12 @@ body {
   color: var(--ink-soft);
 }
 
+.colophon {
+  margin-top: 56px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
 @media (max-width: 640px) {
   .page {
     padding: 20px 18px 48px;

@@ -76,3 +76,13 @@ test('the copy button puts the report on the clipboard and confirms it', async (
   expect(await screen.findByText('Gekopieerd')).toBeInTheDocument()
   expect(await navigator.clipboard.readText()).toContain('Rekenmotor: Klaar · SciPy 1.18.0')
 })
+
+test('the footer names the build, so a tester can say which version was tried', () => {
+  render(<App engine={fakeEngine([])} protocol="https:" />)
+  expect(screen.getByRole('contentinfo')).toHaveTextContent(/^Versie ([0-9a-f]{7}|lokaal)$/)
+})
+
+test('once the engine is ready the footer also names the engine version', async () => {
+  render(<App engine={fakeEngine([info])} protocol="https:" />)
+  expect(await screen.findByText(/^Versie ([0-9a-f]{7}|lokaal) · rekenkern 0\.0\.1$/)).toBeInTheDocument()
+})

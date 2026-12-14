@@ -104,6 +104,11 @@ export function App({ engine, protocol = location.protocol, offline = 'unsupport
           <CopyReport state={state} />
         </main>
       )}
+
+      <footer className="colophon">
+        Versie {__BUILD_ID__}
+        {engineState.status === 'ready' && ` · rekenkern ${engineState.info.versions.engine}`}
+      </footer>
     </div>
   )
 }
