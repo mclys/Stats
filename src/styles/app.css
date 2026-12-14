@@ -1,0 +1,312 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 28px 32px 72px;
+}
+
+/* Kop */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  height: 58px;
+  width: auto;
+  /* Het logo heeft een witte achtergrond; zo valt het als een stempel op het crème. */
+  mix-blend-mode: multiply;
+}
+
+.app-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.content {
+  padding-top: 40px;
+}
+
+/* De drie stappen */
+
+.steps {
+  display: flex;
+  gap: 0;
+  list-style: none;
+  margin: 0 0 56px;
+  padding: 0;
+}
+
+.step {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  opacity: 0.6;
+}
+
+.step:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-right: 16px;
+  background: var(--line);
+}
+
+.step:last-child {
+  flex: 0 0 auto;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.step-name {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+/* Tekst */
+
+.title {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--blue);
+}
+
+.lead {
+  margin: 0 0 32px;
+  max-width: 34em;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+/* Testrapport */
+
+.report {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.report-row {
+  display: grid;
+  grid-template-columns: 22px 170px 1fr auto;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 64px;
+  padding: 14px 24px;
+}
+
+.report-row + .report-row {
+  border-top: 1px solid var(--line);
+}
+
+.report-label {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--blue);
+}
+
+.report-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.report-row[data-tone='neutral'] .report-value {
+  color: var(--ink-soft);
+}
+
+.report-row[data-tone='problem'] .report-value {
+  color: var(--red);
+}
+
+.report-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.report-row[data-tone='neutral'] .report-mark {
+  border: 1.5px solid var(--line);
+}
+
+.report-row[data-tone='ok'] .report-mark {
+  background: var(--blue);
+}
+
+.report-row[data-tone='ok'] .report-mark::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-left: 2px solid var(--paper);
+  border-bottom: 2px solid var(--paper);
+  transform: rotate(-45deg);
+}
+
+.report-row[data-tone='busy'] .report-mark {
+  border: 2px solid var(--line);
+  border-top-color: var(--orange);
+  animation: turn 0.9s linear infinite;
+}
+
+.report-row[data-tone='problem'] .report-mark {
+  background: var(--red);
+}
+
+.report-row[data-tone='problem'] .report-mark::after {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: var(--paper);
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-row[data-tone='busy'] .report-mark {
+    animation-duration: 3s;
+  }
+}
+
+/* Knoppen */
+
+.button {
+  font: inherit;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--paper);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.button:hover {
+  background: #0a3a86;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.button-small {
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  background: var(--orange);
+  color: #2a1500;
+}
+
+.button-small:hover {
+  background: #eb8a3c;
+}
+
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.copy-feedback {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 20px 18px 48px;
+  }
+
+  .logo {
+    height: 44px;
+  }
+
+  .steps {
+    margin-bottom: 36px;
+  }
+
+  .step-name {
+    font-size: 0.8rem;
+  }
+
+  .title {
+    font-size: 1.5rem;
+  }
+
+  .report-row {
+    grid-template-columns: 22px 1fr;
+    row-gap: 2px;
+    padding: 14px 16px;
+  }
+
+  .report-value,
+  .report-row .button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

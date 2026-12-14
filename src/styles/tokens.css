@@ -1,0 +1,44 @@
+/*
+ * Huisstijl Lean Nederland.
+ * Bron: het logo op https://www.leannederland.nl (opgehaald 14 december 2026),
+ * kleuren gemeten uit het logo zelf:
+ *   donkerblauw #022A68 · oranje #DF7825 · rood #C03516
+ * De crème achtergrond en de tinten daaromheen zijn daarbij gekozen.
+ * Lettertypen: Montserrat (koppen, sluit aan op het logo) en Source Sans 3
+ * (tekst en cijfers), beide vrij te gebruiken (SIL Open Font License 1.1)
+ * en meegeleverd met de app.
+ */
+
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  --blue: #022a68;
+  --orange: #df7825;
+  --red: #c03516;
+
+  --cream: #faf5ea;
+  --paper: #fffcf5;
+  --line: #e6dcc6;
+  --ink: #1b2740;
+  --ink-soft: #5d6577;
+
+  --font-heading: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+
+  --radius: 14px;
+  --shadow: 0 1px 2px rgb(2 42 104 / 6%), 0 12px 32px -16px rgb(2 42 104 / 18%);
+}
