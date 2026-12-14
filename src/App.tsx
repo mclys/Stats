@@ -50,12 +50,12 @@ function useEngineState(engine: Engine, enabled: boolean) {
   return { state, retry }
 }
 
-function CopyReport({ state }: { state: ReportState }) {
+function CopyReport({ state, version }: { state: ReportState; version: string }) {
   const [feedback, setFeedback] = useState('')
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(reportText(state))
+      await navigator.clipboard.writeText(reportText(state, version))
       setFeedback('Gekopieerd')
     } catch {
       setFeedback('Kopiëren lukt niet in deze browser')
@@ -81,6 +81,10 @@ export function App({ engine, protocol = location.protocol, offline = 'unsupport
   const { installed, canInstall, install: startInstall } = install ?? NOT_INSTALLABLE
 
   const state: ReportState = { engine: engineState, offline, installed, canInstall, browser: currentBrowser() }
+  const version =
+    engineState.status === 'ready'
+      ? `${__BUILD_ID__} · rekenkern ${engineState.info.versions.engine}`
+      : __BUILD_ID__
 
   return (
     <div className="page">
@@ -101,14 +105,11 @@ export function App({ engine, protocol = location.protocol, offline = 'unsupport
           <h1 className="title">Werkt de app op deze laptop?</h1>
           <p className="lead">Deze versie test of de app op je laptop start. De analyses volgen.</p>
           <TestReport state={state} onRetry={retry} onInstall={startInstall} />
-          <CopyReport state={state} />
+          <CopyReport state={state} version={version} />
         </main>
       )}
 
-      <footer className="colophon">
-        Versie {__BUILD_ID__}
-        {engineState.status === 'ready' && ` · rekenkern ${engineState.info.versions.engine}`}
-      </footer>
+      <footer className="colophon">Versie {version}</footer>
     </div>
   )
 }

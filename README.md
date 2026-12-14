@@ -14,11 +14,15 @@ start, zich laat installeren en zonder internet werkt. De analyses volgen.
 
 ## Het adres aanzetten (eenmalig)
 
-De app komt op `https://mclys.github.io/Stats/` zodra GitHub Pages aanstaat:
+De app komt op `https://mclys.github.io/Stats/`. Daarvoor moet GitHub Pages
+één keer aangezet worden:
 
 1. Open de repository op GitHub en klik op **Settings**.
 2. Klik in de zijbalk op **Pages**.
 3. Kies onder **Build and deployment**, bij **Source**, voor **GitHub Actions**.
+4. De publicatie van vóór het aanzetten is mislukt en moet één keer opnieuw
+   gestart worden: klik op **Actions**, open de bovenste run, klik rechtsboven
+   op **Re-run jobs** en kies **Re-run all jobs**.
 
 Daarna zet elke wijziging op de hoofdbranch de nieuwe versie vanzelf online.
 Het adres is openbaar bereikbaar voor wie het kent.
@@ -38,12 +42,19 @@ npm install
 npm run dev
 ```
 
-De eerste keer haalt `npm run dev` de rekenbibliotheken op (ongeveer 40 MB).
+De eerste keer haalt `npm run dev` de rekenbibliotheken op (ongeveer 30 MB).
 
 Tests:
 
 ```bash
 npm test
+```
+
+De tests in een echte browser hebben de Chromium van Playwright nodig. Die
+installeer je één keer:
+
+```bash
+npx playwright install chromium
 ```
 
 ```bash

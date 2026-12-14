@@ -75,3 +75,18 @@ test('a failed update does not take away offline use that already works', () => 
   })
   expect(result.current).toBe('ready')
 })
+
+test('a download that was already running when the page loaded still ends as ready', async () => {
+  // Herladen of een tweede tabblad tijdens de eerste download: de service worker
+  // meldt dan geen "klaar" meer, maar wordt wel actief.
+  const { register } = fakeRegister()
+  let becomeActive: () => void = () => undefined
+  const whenActive = new Promise<void>((resolve) => (becomeActive = resolve))
+  const { result } = renderHook(() => useOfflineReady(register, true, whenActive))
+  expect(result.current).toBe('pending')
+  await act(async () => {
+    becomeActive()
+    await whenActive
+  })
+  expect(result.current).toBe('ready')
+})

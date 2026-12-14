@@ -20,5 +20,7 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: 'progress'; stage: Stage }
+  // Teken van leven tijdens het downloaden, voor de waakhond in de client.
+  | { type: 'activity' }
   | { id: number; type: 'result'; value: unknown }
   | { id: number; type: 'error'; errorType: string; message: string }

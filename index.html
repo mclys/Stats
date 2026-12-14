@@ -9,6 +9,15 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Geopend vanuit een map start de app niet: browsers laden het programma
+         dan niet. Deze melding staat daarom hier en niet in de app zelf. -->
+    <script>
+      if (location.protocol === 'file:') {
+        document.getElementById('root').innerHTML =
+          '<p style="max-width: 34em; margin: 15vh auto; padding: 0 24px; font: 20px/1.5 Segoe UI, system-ui, sans-serif; color: #022a68">' +
+          'Open de app via de link, niet vanuit een map. Vanuit een map kan de rekenmotor niet starten.</p>'
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

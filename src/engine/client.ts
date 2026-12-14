@@ -10,6 +10,9 @@ export class EngineError extends Error {
   }
 }
 
+/** Zo lang mag de rekenmotor tijdens het starten niets van zich laten horen. */
+const STALL_TIMEOUT_MS = 120_000
+
 type Pending = { resolve: (value: unknown) => void; reject: (error: EngineError) => void }
 
 /** Praat vanaf het scherm met de rekenmotor in de web worker. */
@@ -19,6 +22,7 @@ export class EngineClient {
   private pending = new Map<number, Pending>()
   private ready: Promise<EngineInfo> | null = null
   private listeners = new Set<(stage: Stage) => void>()
+  private watchdog: ReturnType<typeof setTimeout> | undefined
 
   constructor(
     private readonly makeWorker: () => Worker,
@@ -27,7 +31,15 @@ export class EngineClient {
 
   /** Start de rekenmotor. Meerdere aanroepen geven dezelfde belofte terug. */
   init(): Promise<EngineInfo> {
-    this.ready ??= this.send<EngineInfo>((id) => ({ id, type: 'init', baseUrl: this.baseUrl }))
+    if (!this.ready) {
+      const starting = this.send<EngineInfo>((id) => ({ id, type: 'init', baseUrl: this.baseUrl }))
+      this.ready = starting
+      this.watch()
+      const stopWatching = () => {
+        if (this.ready === starting) this.unwatch()
+      }
+      starting.then(stopWatching, stopWatching)
+    }
     return this.ready
   }
 
@@ -43,11 +55,30 @@ export class EngineClient {
 
   /** Stop de rekenmotor; de volgende init() begint opnieuw. */
   restart(): void {
+    this.stop(new EngineError('Restarted', 'De rekenmotor is opnieuw gestart'))
+  }
+
+  /** Bewaakt het starten: zonder teken van leven mislukt init() met een reden. */
+  private watch(): void {
+    this.unwatch()
+    this.watchdog = setTimeout(
+      () => this.stop(new EngineError('Stalled', 'de rekenmotor reageert niet (2 minuten zonder voortgang)')),
+      STALL_TIMEOUT_MS,
+    )
+  }
+
+  private unwatch(): void {
+    clearTimeout(this.watchdog)
+    this.watchdog = undefined
+  }
+
+  private stop(reason: EngineError): void {
+    this.unwatch()
     this.worker?.terminate()
     this.worker = null
     this.ready = null
     this.nextId = 1
-    this.rejectAll(new EngineError('Restarted', 'De rekenmotor is opnieuw gestart'))
+    this.rejectAll(reason)
   }
 
   private send<T>(build: (id: number) => ToWorker): Promise<T> {
@@ -74,6 +105,8 @@ export class EngineClient {
   }
 
   private receive(message: FromWorker): void {
+    if (this.watchdog !== undefined) this.watch() // elk bericht is een teken van leven
+    if (message.type === 'activity') return
     if (message.type === 'progress') {
       for (const listener of this.listeners) listener(message.stage)
       return

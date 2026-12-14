@@ -24,10 +24,14 @@ function publishNewEngineVersion() {
   const zip = zipSync(files)
   writeFileSync(zipPath, zip)
 
-  const entry = /\{url:"engine\/stats_engine\.zip",revision:"[^"]+"\}/
+  const entry = /\{url:"engine\/stats_engine\.zip",revision:"[^"]+",integrity:"[^"]+"\}/
   expect(original.sw).toMatch(entry)
   const revision = createHash('md5').update(zip).digest('hex')
-  writeFileSync(swPath, original.sw.replace(entry, `{url:"engine/stats_engine.zip",revision:"${revision}"}`))
+  const integrity = `sha256-${createHash('sha256').update(zip).digest('base64')}`
+  writeFileSync(
+    swPath,
+    original.sw.replace(entry, `{url:"engine/stats_engine.zip",revision:"${revision}",integrity:"${integrity}"}`),
+  )
 }
 
 test.afterAll(() => {

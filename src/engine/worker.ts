@@ -4,11 +4,13 @@
 // van het eigen adres van de app.
 import type { PyodideInterface } from 'pyodide'
 import type { EngineInfo, FromWorker, Stage, ToWorker } from './protocol'
+import { checkFile, describeError, type Expected } from './verify'
 
 const LIBRARIES = ['numpy', 'scipy', 'pandas', 'statsmodels']
 const ENGINE_DIR = '/stats_engine_src'
 
 type Dispatch = (fn: string, argsJson: string) => string
+type FileList = { runtime: Record<string, Expected>; packages: Record<string, Expected> }
 type Reply = { ok: true; value: unknown } | { ok: false; error: { type: string; message: string } }
 
 class StartError extends Error {}
@@ -16,59 +18,114 @@ class StartError extends Error {}
 const post = (message: FromWorker) => self.postMessage(message)
 const progress = (stage: Stage) => post({ type: 'progress', stage })
 
+// Teken van leven: zolang er bytes binnenkomen weet het scherm dat de
+// rekenmotor nog bezig is en niet vastzit.
+const nativeFetch = self.fetch.bind(self)
+let lastBeat = 0
+
+function beat(): void {
+  const now = Date.now()
+  if (now - lastBeat < 1000) return
+  lastBeat = now
+  post({ type: 'activity' })
+}
+
+async function watchBody(copy: Response): Promise<void> {
+  try {
+    const reader = copy.body?.getReader()
+    if (!reader) return
+    while (!(await reader.read()).done) beat()
+  } catch {
+    // De eigenlijke lezer van het bestand meldt de fout.
+  }
+}
+
+self.fetch = async (...args: Parameters<typeof fetch>) => {
+  const response = await nativeFetch(...args)
+  beat()
+  void watchBody(response.clone())
+  return response
+}
+
 let dispatch: Promise<Dispatch> | null = null
 
-async function fetchFile(url: string, name: string): Promise<ArrayBuffer> {
+async function loadFileList(indexURL: string): Promise<FileList> {
+  const name = 'files.json'
   let response: Response
   try {
-    response = await fetch(url)
+    response = await fetch(`${indexURL}${name}`)
   } catch {
-    throw new StartError(`het bestand ${name} kon niet worden opgehaald`)
+    throw new StartError(`het bestand ${name} kon niet worden opgehaald (geen verbinding of geblokkeerd)`)
   }
-  if (!response.ok) {
-    throw new StartError(`het bestand ${name} kon niet worden opgehaald (HTTP ${response.status})`)
+  if (!response.ok) throw new StartError(`het bestand ${name} kon niet worden opgehaald (HTTP ${response.status})`)
+  try {
+    const list = (await response.json()) as FileList
+    if (!list.runtime || !list.packages) throw new Error('onvolledig')
+    return list
+  } catch {
+    throw new StartError(`het bestand ${name} is onderweg geblokkeerd of beschadigd`)
   }
-  return response.arrayBuffer()
+}
+
+/** Het eerste bestand uit de lijst dat niet heel aankomt, als reden in woorden. */
+async function firstProblem(indexURL: string, files: Record<string, Expected>): Promise<string | null> {
+  const problems = await Promise.all(
+    Object.entries(files).map(([name, expected]) => checkFile(name, expected, () => fetch(`${indexURL}${name}`))),
+  )
+  return problems.find((problem) => problem !== null) ?? null
 }
 
 async function start(baseUrl: string): Promise<Dispatch> {
   const indexURL = `${baseUrl}pyodide/`
 
   progress('runtime')
+  // Eerst controleren of de bestanden van de rekenmotor heel aankomen: komt het
+  // hoofdbestand beschadigd binnen, dan blijft Pyodide zelf eindeloos wachten.
+  const files = await loadFileList(indexURL)
+  const runtimeProblem = await firstProblem(indexURL, files.runtime)
+  if (runtimeProblem) throw new StartError(runtimeProblem)
+
   let pyodide: PyodideInterface
   try {
     const { loadPyodide } = (await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)) as typeof import('pyodide')
     pyodide = await loadPyodide({ indexURL })
   } catch (error) {
-    throw new StartError(`de rekenmotor kon niet worden geladen (${describe(error)})`)
+    throw new StartError(`de rekenmotor kon niet worden gestart (${describeError(error)})`)
   }
 
   progress('packages')
-  const problems: string[] = []
   try {
-    await pyodide.loadPackage(LIBRARIES, {
-      messageCallback: () => undefined,
-      errorCallback: (message: string) => problems.push(message),
-    })
-  } catch (error) {
-    problems.push(describe(error))
+    await pyodide.loadPackage(LIBRARIES, { messageCallback: () => undefined, errorCallback: () => undefined })
+  } catch {
+    // Hieronder volgt de reden in woorden.
   }
   const missing = LIBRARIES.filter((name) => !(name in pyodide.loadedPackages))
   if (missing.length > 0) {
-    const detail = problems.length > 0 ? `: ${problems.join('; ')}` : ''
-    throw new StartError(`de bibliotheek ${missing.join(', ')} kon niet worden geladen${detail}`)
+    const problem = await firstProblem(indexURL, files.packages)
+    throw new StartError(problem ?? `de bibliotheek ${missing.join(', ')} kon niet worden geladen`)
   }
 
   progress('engine')
-  const archive = await fetchFile(`${baseUrl}engine/stats_engine.zip`, 'stats_engine.zip')
-  pyodide.unpackArchive(archive, 'zip', { extractDir: ENGINE_DIR })
-  pyodide.runPython(`import sys\nsys.path.insert(0, ${JSON.stringify(ENGINE_DIR)})`)
-  const module = pyodide.pyimport('stats_engine.dispatch')
-  return (fn, argsJson) => module.dispatch(fn, argsJson) as string
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  const archiveName = 'stats_engine.zip'
+  let archive: ArrayBuffer
+  try {
+    const response = await fetch(`${baseUrl}engine/${archiveName}`)
+    if (!response.ok) {
+      throw new StartError(`het bestand ${archiveName} kon niet worden opgehaald (HTTP ${response.status})`)
+    }
+    archive = await response.arrayBuffer()
+  } catch (error) {
+    if (error instanceof StartError) throw error
+    throw new StartError(`het bestand ${archiveName} kon niet worden opgehaald (geen verbinding of geblokkeerd)`)
+  }
+  try {
+    pyodide.unpackArchive(archive, 'zip', { extractDir: ENGINE_DIR })
+    pyodide.runPython(`import sys\nsys.path.insert(0, ${JSON.stringify(ENGINE_DIR)})`)
+    const module = pyodide.pyimport('stats_engine.dispatch')
+    return (fn, argsJson) => module.dispatch(fn, argsJson) as string
+  } catch {
+    throw new StartError(`het bestand ${archiveName} is onderweg geblokkeerd of beschadigd`)
+  }
 }
 
 function run(call: Dispatch, fn: string, args: unknown): unknown {
@@ -101,7 +158,7 @@ self.addEventListener('message', (event: MessageEvent<ToWorker>) => {
         error instanceof StartError
           ? 'StartFailed'
           : ((error as { errorType?: string }).errorType ?? 'EngineError')
-      post({ id: message.id, type: 'error', errorType, message: describe(error) })
+      post({ id: message.id, type: 'error', errorType, message: describeError(error) })
     },
   )
 })

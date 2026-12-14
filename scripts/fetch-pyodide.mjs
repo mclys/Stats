@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fileManifest } from './lib/file-manifest.mjs'
 import { resolvePackages } from './lib/resolve-packages.mjs'
 
 const ROOTS = ['numpy', 'scipy', 'pandas', 'statsmodels']
@@ -49,7 +50,8 @@ await mkdir(target, { recursive: true })
 for (const file of RUNTIME_FILES) await copyFile(join(source, file), join(target, file))
 
 let downloaded = 0
-for (const pkg of resolvePackages(lock, ROOTS)) {
+const packages = resolvePackages(lock, ROOTS)
+for (const pkg of packages) {
   const path = join(target, pkg.file_name)
   if (await hasHash(path, pkg.sha256)) continue
   const data = await download(`https://cdn.jsdelivr.net/pyodide/v${version}/full/${pkg.file_name}`)
@@ -62,4 +64,12 @@ for (const pkg of resolvePackages(lock, ROOTS)) {
   downloaded++
   console.log(`opgehaald: ${pkg.file_name} (${(data.length / 1e6).toFixed(1)} MB)`)
 }
+// Lijst met grootte en controlegetal per bestand. De app controleert hiermee
+// bij het starten of elk bestand heel is aangekomen.
+const manifest = {
+  runtime: await fileManifest(target, RUNTIME_FILES),
+  packages: await fileManifest(target, packages.map((pkg) => pkg.file_name)),
+}
+await writeFile(join(target, 'files.json'), JSON.stringify(manifest, null, 1))
+
 console.log(`Pyodide ${version} staat klaar in public/pyodide (${downloaded} bestanden opgehaald)`)

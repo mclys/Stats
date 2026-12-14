@@ -22,3 +22,9 @@ test('a failed engine start is in the clipboard report with its reason', () => {
   expect(text).toContain('Rekenmotor: Mislukt: het bestand scipy.whl kon niet worden opgehaald')
   expect(text).toContain('Proefberekening: Wacht op de rekenmotor')
 })
+
+test('the clipboard report ends with the version that was tested', () => {
+  expect(reportText(readyState, '5993661 · rekenkern 0.0.1').split('\n').at(-1)).toBe(
+    'Versie: 5993661 · rekenkern 0.0.1',
+  )
+})

@@ -71,8 +71,9 @@ export function reportRows(state: ReportState): ReportRow[] {
   ]
 }
 
-export function reportText(state: ReportState): string {
-  return reportRows(state)
-    .map((row) => `${row.label}: ${row.text}`)
-    .join('\n')
+/** Het rapport als tekst voor het klembord, met de geteste versie als laatste regel. */
+export function reportText(state: ReportState, version?: string): string {
+  const lines = reportRows(state).map((row) => `${row.label}: ${row.text}`)
+  if (version) lines.push(`Versie: ${version}`)
+  return lines.join('\n')
 }

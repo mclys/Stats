@@ -126,3 +126,58 @@ test('restart rejects pending calls and the next init posts a new init to a new 
   workers[1].deliver({ id: 1, type: 'result', value: info })
   await expect(again).resolves.toEqual(info)
 })
+
+// --- Waakhond: de rekenmotor mag nooit eindeloos blijven "starten" ---
+
+import { afterEach, beforeEach, vi } from 'vitest'
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+test('when the engine gives no sign of life for two minutes, init fails with a readable reason', async () => {
+  const { client, workers } = setup()
+  const ready = client.init().catch((e: unknown) => e)
+  vi.advanceTimersByTime(120_000)
+  const error = (await ready) as EngineError
+  expect(error).toBeInstanceOf(EngineError)
+  expect(error.errorType).toBe('Stalled')
+  expect(error.message).toBe('de rekenmotor reageert niet (2 minuten zonder voortgang)')
+  expect(workers[0].terminated).toBe(true)
+})
+
+test('progress and download activity keep the watchdog quiet', async () => {
+  const { client, workers } = setup()
+  let failed = false
+  const ready = client.init()
+  ready.catch(() => (failed = true))
+  vi.advanceTimersByTime(100_000)
+  workers[0].deliver({ type: 'progress', stage: 'packages' })
+  vi.advanceTimersByTime(100_000)
+  workers[0].deliver({ type: 'activity' })
+  vi.advanceTimersByTime(100_000)
+  await Promise.resolve()
+  expect(failed).toBe(false)
+  workers[0].deliver({ id: 1, type: 'result', value: info })
+  await expect(ready).resolves.toEqual(info)
+})
+
+test('once the engine is ready the watchdog is off', async () => {
+  const { client, workers } = setup()
+  const ready = client.init()
+  workers[0].deliver({ id: 1, type: 'result', value: info })
+  await ready
+  vi.advanceTimersByTime(10 * 120_000)
+  expect(workers[0].terminated).toBe(false)
+  await expect(client.init()).resolves.toEqual(info)
+})
+
+test('after a stall the next init starts a fresh worker', async () => {
+  const { client, workers } = setup()
+  const first = client.init().catch((e: unknown) => e)
+  vi.advanceTimersByTime(120_000)
+  await first
+  const again = client.init()
+  expect(workers).toHaveLength(2)
+  workers[1].deliver({ id: 1, type: 'result', value: info })
+  await expect(again).resolves.toEqual(info)
+})

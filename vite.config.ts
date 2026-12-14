@@ -1,5 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
@@ -29,6 +32,8 @@ export default defineConfig({
       // Laat injectRegister op de standaard staan: alleen dan activeert de
       // nieuwe service worker zichzelf (skipWaiting en clientsClaim).
       registerType: 'autoUpdate',
+      // De pictogrammen staan al in de lijst hieronder (globPatterns).
+      includeManifestIcons: false,
       manifest: {
         name: 'Stats',
         short_name: 'Stats',
@@ -51,6 +56,20 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,wasm,whl,zip,json,webmanifest}'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        // Elk bestand krijgt een vingerafdruk mee. Komt een bestand beschadigd of
+        // als blokkeerpagina binnen, dan wordt het niet opgeslagen en meldt de
+        // app dat offline gebruik niet gelukt is, in plaats van "klaar".
+        manifestTransforms: [
+          (entries) => ({
+            warnings: [],
+            manifest: entries.map((entry) => ({
+              ...entry,
+              integrity: `sha256-${createHash('sha256')
+                .update(readFileSync(join('dist', entry.url)))
+                .digest('base64')}`,
+            })),
+          }),
+        ],
       },
     }),
   ],

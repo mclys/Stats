@@ -18,6 +18,7 @@ type OfflineState = ReportState['offline']
 export function useOfflineReady(
   register: RegisterServiceWorker,
   supported: boolean = 'serviceWorker' in navigator,
+  whenActive: Promise<unknown> | undefined = supported ? navigator.serviceWorker?.ready : undefined,
 ): OfflineState {
   const [state, setState] = useState<OfflineState>(supported ? 'pending' : 'unsupported')
 
@@ -25,6 +26,11 @@ export function useOfflineReady(
     if (!supported) return
     // Eenmaal klaar blijft klaar: een mislukte update neemt offline gebruik niet weg.
     const settle = (next: OfflineState) => setState((current) => (current === 'ready' ? current : next))
+
+    // Was de download al bezig toen de pagina laadde (herladen, tweede tabblad),
+    // dan komt er geen melding "klaar" meer. Actief worden betekent hetzelfde:
+    // een service worker wordt pas actief als alle bestanden zijn opgeslagen.
+    void whenActive?.then(() => settle('ready'))
 
     register({
       immediate: true,
@@ -39,7 +45,7 @@ export function useOfflineReady(
         })
       },
     })
-  }, [register, supported])
+  }, [register, supported, whenActive])
 
   return state
 }
